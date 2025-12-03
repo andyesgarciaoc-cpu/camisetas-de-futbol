@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ecommerce camisetas de futbol - Andy Garcia</title>
+  <meta name="description" content="Tienda de camisetas - carrito, filtro, persistencia y PayPal sandbox" />
+  <style>
+    /* ===== PALETA: MORADO + BLANCO ===== */
+    :root{
+      --bg: #f7f6fb;        
+      --panel: #6b3fa0;     
+      --accent: #7c4dff;    
+      --card: #ffffff;      
+      --text: #1b1b1f;
+      --muted: #6e6b76;    
+      --border: #e6e0f7;
+      --success: #28a745;
+      --danger: #dc3545;
+      --info: #2f6df6;
+      --radius: 12px;
+    }
+
+    *{box-sizing:border-box;}
+    html,body{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;}
+    body{
+      background: linear-gradient(180deg, var(--bg) 0%, #ffffff 100%);
+      color:var(--text);
+      padding:20px;
+    }
+
+    header{
+      background: linear-gradient(90deg, rgba(124,77,255,0.12), rgba(107,63,160,0.08));
+      padding:18px;
+      border-radius:var(--radius);
+      display:flex;
+      gap:16px;
+      align-items:center;
+      justify-content:space-between;
+      flex-wrap:wrap;
+      border:1px solid var(--border);
+      box-shadow: 0 6px 18px rgba(124,77,255,0.06);
+    }
+
+    header h1{
+      margin:0;font-size:1.25rem;color:var(--panel);
+    }
+
+    .filtros{ display:flex; gap:10px; align-items:center; }
+    label{ color:var(--muted); }
+
+    select{
+      padding:8px 10px;
+      border-radius:10px;
+      border:1px solid var(--border);
+      background:var(--card);
+      color:var(--text);
+      min-width:170px;
+    }
+
+    main{ display:grid;grid-template-columns:1fr 360px;gap:20px;margin-top:20px; }
+    @media (max-width:900px){ main{grid-template-columns:1fr;} }
+
+    /* Productos grid */
+    #productos{
+      display:grid;
+      grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+      gap:14px;
+    }
+
+    .producto{
+      background:var(--card);
+      border-radius:12px;
+      padding:12px;
+      border:1px solid var(--border);
+      display:flex;
+      flex-direction:column;
+    }
+    .producto img{
+      width:100%;height:220px;object-fit:cover;
+      border-radius:8px;background:#eee;
+    }
+    .producto h3{ margin:8px 0 0; color:var(--panel); }
+    .producto p{ margin:4px 0;color:var(--muted); }
+
+    .btn-add{
+      margin-top:auto;
+      background:var(--accent);
+      color:white;border:none;padding:10px;border-radius:8px;cursor:pointer;
+    }
+
+    /* Carrito */
+    .carrito{
+      background:#fff;
+      border-radius:var(--radius);
+      padding:16px;
+      border:1px solid var(--border);
+    }
+    .carrito h2{ margin:0;color:var(--panel); }
+
+    #lista-carrito{ list-style:none;padding:0;margin-top:12px;display:flex;flex-direction:column;gap:12px; }
+    #lista-carrito li{
+      display:flex;justify-content:space-between;align-items:center;
+      padding:10px;background:#fefcff;border:1px solid var(--border);border-radius:10px;
+    }
+
+    .qty{ display:flex;gap:10px;align-items:center; }
+    .qty button{
+      background:#eee;border:none;padding:6px 10px;border-radius:6px;cursor:pointer;
+    }
+    .remove{ background:var(--danger);color:#fff;border:none;padding:6px 10px;border-radius:6px;cursor:pointer; }
+
+    .totales{border-top:1px solid var(--border);margin-top:12px;padding-top:10px;}
+    .totales p{display:flex;justify-content:space-between;margin:6px 0;}
+    .total{ color:var(--panel);font-weight:700; }
+
+    .acciones{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;}
+    .vaciar{ background:var(--danger);color:white;border:none;padding:10px;border-radius:8px;cursor:pointer; }
+    .finalizar{ background:var(--info);color:white;border:none;padding:10px;border-radius:8px;cursor:pointer; }
+
+    .pago{ margin-top:18px;padding:12px;border-radius:10px;border:1px solid var(--border); }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>🍽️ Ecommerce camisetas de futbol - Andy Garcia</h1>
+    <div class="filtros">
+      <label for="categoria">Filtrar:</label>
+      <select id="categoria">
+        <option value="todos">Todos</option>
+      </select>
+    </div>
+  </header>
+
+  <main>
+    <section id="productos"></section>
+
+    <aside class="carrito">
+      <h2>🧾 Carrito de Compras</h2>
+      <p><strong>Items: <span id="cantidad-carrito">0</span></strong></p>
+
+      <ul id="lista-carrito"></ul>
+
+      <div class="totales">
+        <p>Subtotal: <strong id="subtotal-text">$0.00</strong></p>
+        <p>Descuento: <strong id="descuento-text">$0.00</strong></p>
+        <p>Impuestos: <strong id="impuestos-text">$0.00</strong></p>
+        <p class="total">Total: <strong id="total-text">$0.00</strong></p>
+      </div>
+
+      <div class="acciones">
+        <button id="btn-vaciar" class="vaciar">🧼 Vaciar</button>
+        <button id="btn-finalizar" class="finalizar">✅ Finalizar</button>
+      </div>
+
+      <div class="pago">
+        <h3>PayPal</h3>
+        <div id="paypal-button-container" style="display:none;"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- SDK PAYPAL SANDBOX -->
+  <script src="https://www.paypal.com/sdk/js?client-id=sb&currency=USD"></script>
+
+  <script>
+    const MONEDA = "USD";
+    const LOCALE = "es-CO";
+    const TAX_RATE = 0;
+    const DISCOUNT = 0;
+
+    const money = new Intl.NumberFormat(LOCALE, { style:"currency", currency:MONEDA });
+
+    /* ======================== PRODUCTOS ======================== */
+    const productos = [
+      {
+        id: 1,
+        nombre: "Real Madrid",
+        precio: 25.00,
+        categoria: "España",
+        img: "https://deportivoscarvajal.com/cdn/shop/files/Zapato-1_f292d0ed-2bc4-44ba-86ed-321251dc48ad_704x704.jpg?v=1753221338"
+      },
+      {
+        id: 2,
+        nombre: "AC Milan",
+        precio: 18.00,
+        categoria: "Italia",
+        img: "https://zonacamisetas.com/cdn/shop/files/ba0d9301.jpg?v=1748821753&width=700"
+      },
+      {
+        id: 3,
+        nombre: "Inter de Milan",
+        precio: 30.00,
+        categoria: "Italia",
+        img: "https://www.forumsport.com/images/nike-camiseta-de-futbol-oficiales-inter-25-mnk-dfadv-jsyss-match-aw-vista-frontal-1001057267-1000x1000-f"
+      },
+      {
+        id: 4,
+        nombre: "Manchester United",
+        precio: 18.00,
+        categoria: "Inglaterra",
+        img: "https://images.decimas.com/media/catalog/product/C/A/CAMISETA_MANCHESTER_UNITED_adidas_25_26_HOMBRE_ADI5250008-1_04072025110153.jpg"
+      },
+      {
+        id: 5,
+        nombre: "Como",
+        precio: 22.00,
+        categoria: "Italia",
+        img: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiV5ha7VxcyglOQC0FfXkuCGPpt8EFZDlxiDHi_tZNqGB5-cK4_UxC0Yg_mvyImF5MiRjn3ABp8FXa1GSen4N3mWEMYu0FSNJxS6ErB0LrPOco-F0ZmNUbTdwJPktmgYAXwyNy0_IPGLXFCAYq0Wkf6fwNYC2kShOrqGod5UgIk9eMgUgEAT8-f005Zl2sY/s600/presentacion-de-la-camiseta-local-del-como-25-26.jpg"
+      }
+    ];
+
+    /* ======================== CATEGORÍAS ======================== */
+    const selectCat = document.getElementById("categoria");
+    const categorias = [...new Set(productos.map(p => p.categoria))];
+    categorias.forEach(c => {
+      const op = document.createElement("option");
+      op.value = c;
+      op.textContent = c;
+      selectCat.appendChild(op);
+    });
+
+    /* ======================== RENDER PRODUCTOS ======================== */
+    const contProds = document.getElementById("productos");
+    function renderProductos(lista){
+      contProds.innerHTML = "";
+      lista.forEach(p => {
+        const card = document.createElement("div");
+        card.className = "producto";
+        card.innerHTML = `
+          <img src="${p.img}" alt="${p.nombre}">
+          <h3>${p.nombre}</h3>
+          <p>${p.categoria}</p>
+          <p><strong>${money.format(p.precio)}</strong></p>
+          <button class="btn-add" data-add="${p.id}">Agregar al carrito</button>
+        `;
+        contProds.appendChild(card);
+      });
+    }
+
+    /* ======================== FILTRAR ======================== */
+    function aplicarFiltro(){
+      const c = selectCat.value;
+      const lista = c === "todos" ? productos : productos.filter(p => p.categoria === c);
+      renderProductos(lista);
+    }
+    selectCat.addEventListener("change", aplicarFiltro);
+
+    /* ======================== CARRITO (MAP) ======================== */
+    let carrito = new Map();
+
+    const listaCarrito = document.getElementById("lista-carrito");
+    const cantCarrito = document.getElementById("cantidad-carrito");
+    const subtotalTxt = document.getElementById("subtotal-text");
+    const descuentoTxt = document.getElementById("descuento-text");
+    const impuestosTxt = document.getElementById("impuestos-text");
+    const totalTxt = document.getElementById("total-text");
+    const paypalContainer = document.getElementById("paypal-button-container");
+
+    function totales(){
+      const arr = [...carrito.values()];
+      const subtotal = arr.reduce((acc,i)=> acc + i.precio * i.cantidad, 0);
+      const desc = Math.min(DISCOUNT, subtotal);
+      const base = subtotal - desc;
+      const impuestos = base * TAX_RATE;
+      const total = base + impuestos;
+      const cantidad = arr.reduce((acc,i)=> acc + i.cantidad, 0);
+      return {subtotal, desc, impuestos, total, cantidad};
+    }
+
+    function pintarCarrito(){
+      listaCarrito.innerHTML = "";
+      carrito.forEach(item => {
+        const li = document.createElement("li");
+        li.innerHTML = `
+          <span>${item.nombre} (${money.format(item.precio)})</span>
+          <div class="qty">
+            <button data-dec="${item.id}">-</button>
+            <span>${item.cantidad}</span>
+            <button data-inc="${item.id}">+</button>
+            <button class="remove" data-del="${item.id}">❌</button>
+          </div>
+        `;
+        listaCarrito.appendChild(li);
+      });
+
+      const t = totales();
+      subtotalTxt.textContent = money.format(t.subtotal);
+      descuentoTxt.textContent = money.format(t.desc);
+      impuestosTxt.textContent = money.format(t.impuestos);
+      totalTxt.textContent = money.format(t.total);
+      cantCarrito.textContent = t.cantidad;
+
+      if (t.total > 0) paypalContainer.style.display = "block";
+      else paypalContainer.style.display = "none";
+
+      renderPayPal(t.total);
+    }
+
+    function add(id){
+      const p = productos.find(x=>x.id===id);
+      const it = carrito.get(id);
+      if(it) it.cantidad++;
+      else carrito.set(id, {...p, cantidad:1});
+      pintarCarrito();
+    }
+    function dec(id){
+      const it = carrito.get(id);
+      if(!it) return;
+      it.cantidad--;
+      if(it.cantidad<=0) carrito.delete(id);
+      pintarCarrito();
+    }
+    function delItem(id){
+      carrito.delete(id);
+      pintarCarrito();
+    }
+
+    /* ======================== PAYPAL ======================== */
+    let _paypalRenderedTotal = null;
+    function renderPayPal(total){
+      if (!window.paypal) return;
+      if (total <= 0){
+        paypalContainer.innerHTML = "";
+        _paypalRenderedTotal = null;
+        return;
+      }
+      if (_paypalRenderedTotal === total) return;
+
+      _paypalRenderedTotal = total;
+      paypalContainer.innerHTML = "";
+
+      paypal.Buttons({
+        createOrder: (data, actions) => {
+          return actions.order.create({
+            purchase_units: [{
+              amount: {
+                value: total.toFixed(2),
+                currency_code: MONEDA
+              }
+            }]
+          });
+        },
+        onApprove: (data, actions) => {
+          return actions.order.capture().then(det => {
+            alert(`¡Gracias ${det.payer.name.given_name}!`);
+            carrito.clear();
+            pintarCarrito();
+          });
+        }
+      }).render("#paypal-button-container");
+    }
+
+    /* ======================== EVENTOS ======================== */
+    document.addEventListener("click", e => {
+      const addBtn = e.target.dataset.add;
+      if(addBtn) return add(Number(addBtn));
+
+      const inc = e.target.dataset.inc;
+      if(inc) return add(Number(inc));
+
+      const decb = e.target.dataset.dec;
+      if(decb) return dec(Number(decb));
+
+      const delb = e.target.dataset.del;
+      if(delb) return delItem(Number(delb));
+    });
+
+    document.getElementById("btn-vaciar").addEventListener("click", ()=>{
+      carrito.clear();
+      pintarCarrito();
+    });
+
+    document.getElementById("btn-finalizar").addEventListener("click", ()=>{
+      if(carrito.size===0) return alert("Carrito vacío");
+      alert("Compra simulada. Gracias!");
+      carrito.clear();
+      pintarCarrito();
+    });
+
+    /* ======================== INIT ======================== */
+    renderProductos(productos);
+    pintarCarrito();
+  </script>
+</body>
+</html>
